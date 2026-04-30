@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Sistem Peminjaman Ruang LPPP UNNES</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg,#0b3c8a,#3b82f6);
+}
+
+/* LOGIN */
+#loginBox {
+    width: 300px;
+    margin: 120px auto;
+    background: white;
+    padding: 25px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+/* PANEL */
+#adminPanel {
+    display: none;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 20px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    color: white;
+}
+
+input {
+    padding: 8px;
+    margin: 5px;
+}
+
+/* BUTTON */
+button {
+    padding: 8px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.btn-primary { background:#1e66d0; color:white; }
+.btn-danger { background:red; color:white; }
+
+/* BULAN */
+.hari-box {
+    margin-bottom: 15px;
+    text-align: center;
+}
+
+.hari-box button {
+    margin: 5px;
+    border-radius: 20px;
+}
+
+/* TABLE */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: center;
+}
+
+th {
+    background: #1e66d0;
+    color: white;
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginBox">
+<h3>🔐 Login Admin</h3>
+<input type="password" id="password" placeholder="Password">
+<br>
+<button class="btn-primary" onclick="login()">Login</button>
+</div>
+
+<!-- ADMIN -->
+<div id="adminPanel">
+
+<div class="header">
+<h2>📋 Peminjaman Ruang LPPP UNNES</h2>
+<button class="btn-danger" onclick="logout()">Logout</button>
+</div>
+
+<div class="card">
+<input id="bulan" placeholder="Bulan (Januari)">
+<input id="tanggal" placeholder="Tanggal">
+<input id="jam" placeholder="Jam (08.00-10.00)">
+<input id="ruang" placeholder="Ruangan">
+<input id="pemakai" placeholder="Pemakai">
+<input id="contact" placeholder="Contact">
+<input id="petugas" placeholder="Petugas">
+<input id="ket" placeholder="Keterangan">
+<br>
+<button class="btn-primary" onclick="tambah()">Tambah</button>
+</div>
+
+<div class="hari-box">
+<button onclick="filterBulan('')">Semua</button>
+<button onclick="filterBulan('Januari')">Januari</button>
+<button onclick="filterBulan('Februari')">Februari</button>
+<button onclick="filterBulan('Maret')">Maret</button>
+<button onclick="filterBulan('April')">April</button>
+<button onclick="filterBulan('Mei')">Mei</button>
+<button onclick="filterBulan('Juni')">Juni</button>
+<button onclick="filterBulan('Juli')">Juli</button>
+<button onclick="filterBulan('Agustus')">Agustus</button>
+<button onclick="filterBulan('September')">September</button>
+<button onclick="filterBulan('Oktober')">Oktober</button>
+<button onclick="filterBulan('November')">November</button>
+<button onclick="filterBulan('Desember')">Desember</button>
+</div>
+
+<div class="card">
+<table id="tabel"></table>
+</div>
+
+</div>
+
+<script>
+const PASSWORD = "admin123";
+
+/* 🔥 PASTE URL APPS SCRIPT DI SINI */
+const scriptURL = "PASTE_URL_APPS_SCRIPT";
+
+let data = [];
+let bulanAktif = "";
+
+/* LOGIN */
+function login(){
+    if(password.value === PASSWORD){
+        loginBox.style.display = "none";
+        adminPanel.style.display = "block";
+        loadData();
+    } else {
+        alert("Password salah!");
+    }
+}
+
+/* LOGOUT */
+function logout(){
+    adminPanel.style.display = "none";
+    loginBox.style.display = "block";
+}
+
+/* LOAD DATA (SEMUA ORANG LIHAT SAMA) */
+function loadData(){
+    fetch(scriptURL)
+    .then(res => res.json())
+    .then(res => {
+        data = res;
+        tampilkan();
+    });
+}
+
+/* TAMBAH DATA */
+function tambah(){
+    let d = {
+        bulan: bulan.value,
+        tanggal: tanggal.value,
+        jam: jam.value,
+        ruang: ruang.value,
+        pemakai: pemakai.value,
+        contact: contact.value,
+        petugas: petugas.value,
+        ket: ket.value
+    };
+
+    const formData = new URLSearchParams();
+    for(let key in d){
+        formData.append(key, d[key]);
+    }
+
+    fetch(scriptURL, {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.text())
+    .then(res => {
+        if(res === "bentrok"){
+            alert("❌ Ruangan sudah terjadwal!");
+        } else {
+            alert("✅ Berhasil ditambahkan!");
+            loadData();
+        }
+    });
+
+    document.querySelectorAll("input").forEach(i=>i.value="");
+}
+
+/* FILTER */
+function filterBulan(b){
+    bulanAktif = b;
+    tampilkan();
+}
+
+/* TAMPILKAN */
+function tampilkan(){
+    let t = document.getElementById("tabel");
+
+    t.innerHTML = `
+    <tr>
+    <th>Bulan</th><th>Tanggal</th><th>Jam</th><th>Ruangan</th>
+    <th>Pemakai</th><th>Contact</th><th>Petugas</th><th>Keterangan</th>
+    </tr>`;
+
+    data
+    .filter(d => bulanAktif==="" || d.bulan===bulanAktif)
+    .forEach(d=>{
+        t.innerHTML += `
+        <tr>
+        <td>${d.bulan}</td>
+        <td>${d.tanggal}</td>
+        <td>${d.jam}</td>
+        <td>${d.ruang}</td>
+        <td>${d.pemakai}</td>
+        <td>${d.contact}</td>
+        <td>${d.petugas}</td>
+        <td>${d.ket}</td>
+        </tr>`;
+    });
+}
+</script>
+
+</body>
+</html>
